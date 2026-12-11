@@ -1,13 +1,15 @@
-import { Shield, Download, UploadCloud } from "lucide-react";
+import { Shield, Download, UploadCloud, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 interface HeaderBarProps {
   apiOnline: boolean;
   result: any;
   onNewAnalysis?: () => void;
+  frozenCount?: number;
 }
 
-const HeaderBar = ({ apiOnline, result, onNewAnalysis }: HeaderBarProps) => {
+const HeaderBar = ({ apiOnline, result, onNewAnalysis, frozenCount }: HeaderBarProps) => {
   const handleExport = () => {
     if (!result) return;
     
@@ -47,6 +49,19 @@ const HeaderBar = ({ apiOnline, result, onNewAnalysis }: HeaderBarProps) => {
         </div>
       </div>
       <div className="flex items-center gap-3">
+        {typeof frozenCount === "number" && (
+          <Badge
+            variant="outline"
+            className={`text-xs gap-1.5 font-mono ${
+              frozenCount > 0
+                ? "bg-slate-800/80 text-slate-200 border-slate-500"
+                : "bg-card text-muted-foreground border-border"
+            }`}
+          >
+            <Lock className="w-3 h-3" />
+            {frozenCount} Frozen
+          </Badge>
+        )}
         <div className="flex items-center gap-2 text-xs">
           <span
             className={`w-2 h-2 rounded-full ${

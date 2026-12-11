@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import axios from "axios";
 import { Shield, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 import HeaderBar from "@/components/HeaderBar";
 import Upload from "@/components/Upload";
 import SummaryCards from "@/components/SummaryCards";
@@ -33,14 +34,28 @@ const Index = () => {
   const [apiOnline, setApiOnline] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const [dashboardReady, setDashboardReady] = useState(false);
+  const [frozenAccounts, setFrozenAccounts] = useState<Set<string>>(new Set());
+  const [freezingRing, setFreezingRing] = useState(false);
   const dashboardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Health polling
+  // Health polling & sync initial frozen accounts
   useEffect(() => {
     const check = async () => {
       try {
         const res = await axios.get(`${API_BASE}/health`, { timeout: 3000 });
-        setApiOnline(res.data?.status === "ok");
+        const online = res.data?.status === "ok";
+        setApiOnline(online);
+        if (online) {
+          try {
+            const frozenRes = await axios.get(`${API_BASE}/api/v1/accounts/frozen`, { timeout: 3000 });
+            const list = Array.isArray(frozenRes.data)
+              ? frozenRes.data
+              : (frozenRes.data?.frozen_accounts ?? []);
+            setFrozenAccounts(new Set(list));
+          } catch {
+            // Non-fatal if frozen endpoint is temporarily unavailable
+          }
+        }
       } catch {
         setApiOnline(false);
       }
@@ -163,6 +178,31 @@ const Index = () => {
     setSelectedAccount(null);
     setDashboardReady(false);
     setView("upload");
+  }, []);
+
+  const handleFreezeRing = useCallback(async (accountIds: string[]) => {
+    if (!accountIds || accountIds.length === 0) return;
+    setFreezingRing(true);
+    try {
+      const res = await axios.post(`${API_BASE}/api/v1/accounts/freeze`, {
+        account_ids: accountIds,
+      });
+      const returnedList: string[] = res.data?.frozen_accounts ?? accountIds;
+      setFrozenAccounts((prev) => {
+        const next = new Set(prev);
+        for (const id of returnedList) next.add(id);
+        return next;
+      });
+      toast.success(`Froze ${accountIds.length} ring account(s) — ${res.data?.frozen_count ?? returnedList.length} total frozen`);
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.detail ||
+        err?.message ||
+        "Failed to freeze ring accounts.";
+      toast.error(msg);
+    } finally {
+      setFreezingRing(false);
+    }
   }, []);
 
   // Called by GraphView when Cytoscape finishes initializing
@@ -342,6 +382,7 @@ const Index = () => {
         apiOnline={apiOnline}
         result={result}
         onNewAnalysis={handleNewAnalysis}
+        frozenCount={frozenAccounts.size}
       />
 
       <div className="flex flex-1 overflow-hidden">
@@ -352,6 +393,7 @@ const Index = () => {
               rings={rings}
               selectedRing={selectedRing}
               onSelectRing={setSelectedRing}
+              frozenAccounts={frozenAccounts}
             />
             {/* Score Legend */}
             <div className="space-y-2">
@@ -360,11 +402,10 @@ const Index = () => {
               </h3>
               <div className="space-y-1.5 text-xs px-1">
                 {[
-                  { color: "bg-risk-critical", label: "Critical ≥80" },
-                  { color: "bg-risk-high", label: "High ≥60" },
-                  { color: "bg-risk-medium", label: "Medium ≥40" },
-                  { color: "bg-risk-low", label: "Low ≥20" },
-                  { color: "bg-muted-foreground", label: "Minimal <20" },
+                  { color: "bg-red-500", label: "Critical (> 80)" },
+                  { color: "bg-amber-400", label: "High (50–80)" },
+                  { color: "bg-emerald-500", label: "Low (< 50)" },
+                  { color: "bg-slate-600 ring-1 ring-slate-400/50", label: "🔒 Frozen Account" },
                 ].map((tier) => (
                   <div key={tier.label} className="flex items-center gap-2">
                     <span className={`w-2.5 h-2.5 rounded-full ${tier.color}`} />
@@ -381,7 +422,7 @@ const Index = () => {
           <SummaryCards summary={summary} />
 
           {/* Graph */}
-          <div className="h-[450px] lg:h-[500px]">
+          <div className="h-[480px] lg:h-[530px]">
             <GraphView
               elements={elements}
               rings={rings}
@@ -390,6 +431,10 @@ const Index = () => {
               onSelectAccount={setSelectedAccount}
               onClearAccount={() => setSelectedAccount(null)}
               onReady={handleGraphReady}
+              frozenAccounts={frozenAccounts}
+              onFreezeRing={handleFreezeRing}
+              freezingRing={freezingRing}
+              onSelectRing={setSelectedRing}
             />
           </div>
 
@@ -398,11 +443,15 @@ const Index = () => {
               rings={rings}
               selectedRing={selectedRing}
               onSelectRing={setSelectedRing}
+              frozenAccounts={frozenAccounts}
+              onFreezeRing={handleFreezeRing}
+              freezingRing={freezingRing}
             />
             <SuspiciousAccounts
               accounts={accounts}
               selectedRing={selectedRing}
               onSelectAccount={setSelectedAccount}
+              frozenAccounts={frozenAccounts}
             />
           </div>
         </main>

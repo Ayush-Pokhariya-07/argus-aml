@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import io
 import time
-from typing import Any, Dict
+from typing import Any, Dict, List, Set
 
 import pandas as pd
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from graph.builder import build_graph
 from detection.cycle_detector import detect_cycles
@@ -40,6 +41,13 @@ app.add_middleware(
 )
 
 
+class FreezeAccountsRequest(BaseModel):
+    account_ids: List[str]
+
+
+FROZEN_ACCOUNTS: Set[str] = set()
+
+
 # -----------------------------------------------------------------------
 # Health check
 # -----------------------------------------------------------------------
@@ -47,6 +55,44 @@ app.add_middleware(
 @app.get("/health")
 def health() -> Dict[str, str]:
     return {"status": "ok"}
+
+
+# -----------------------------------------------------------------------
+# Account freeze endpoints
+# -----------------------------------------------------------------------
+
+@app.post("/api/v1/accounts/freeze")
+def freeze_accounts(payload: FreezeAccountsRequest) -> JSONResponse:
+    """
+    Store frozen account IDs in an in-memory set and return the current
+    frozen count and sorted list of frozen accounts.
+    """
+    for acc_id in payload.account_ids:
+        cleaned = acc_id.strip()
+        if cleaned:
+            FROZEN_ACCOUNTS.add(cleaned)
+
+    frozen_list = sorted(FROZEN_ACCOUNTS)
+    return JSONResponse(
+        content={
+            "frozen_count": len(frozen_list),
+            "frozen_accounts": frozen_list,
+        }
+    )
+
+
+@app.get("/api/v1/accounts/frozen")
+def get_frozen_accounts() -> JSONResponse:
+    """
+    Return the current list of frozen account IDs.
+    """
+    frozen_list = sorted(FROZEN_ACCOUNTS)
+    return JSONResponse(
+        content={
+            "frozen_count": len(frozen_list),
+            "frozen_accounts": frozen_list,
+        }
+    )
 
 
 # -----------------------------------------------------------------------
