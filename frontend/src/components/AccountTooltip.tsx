@@ -1,7 +1,8 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
-import { X } from "lucide-react";
+import { X, Lock } from "lucide-react";
+import { getRiskBadge } from "@/lib/risk";
 
 interface AccountData {
   account_id: string;
@@ -13,18 +14,12 @@ interface AccountData {
 interface AccountTooltipProps {
   account: AccountData | null;
   onClose: () => void;
+  isFrozen?: boolean;
 }
 
-const getTierInfo = (score: number) => {
-  if (score >= 80) return { label: "CRITICAL", className: "bg-risk-critical/20 text-risk-critical border-risk-critical/30" };
-  if (score >= 60) return { label: "HIGH", className: "bg-risk-high/20 text-risk-high border-risk-high/30" };
-  if (score >= 40) return { label: "MEDIUM", className: "bg-risk-medium/20 text-risk-medium border-risk-medium/30" };
-  return { label: "LOW", className: "bg-risk-low/20 text-risk-low border-risk-low/30" };
-};
-
-const AccountTooltip = ({ account, onClose }: AccountTooltipProps) => {
+const AccountTooltip = ({ account, onClose, isFrozen = false }: AccountTooltipProps) => {
   if (!account) return null;
-  const tier = getTierInfo(account.score);
+  const tier = getRiskBadge(account.score);
 
   return (
     <AnimatePresence>
@@ -35,8 +30,21 @@ const AccountTooltip = ({ account, onClose }: AccountTooltipProps) => {
         className="absolute bottom-4 right-4 z-10 w-72"
       >
         <Card className="bg-elevated border-border p-4 shadow-lg">
-          <div className="flex items-start justify-between mb-3">
-            <span className="font-mono text-sm font-semibold text-foreground">{account.account_id}</span>
+          <div className="flex items-start justify-between mb-3 gap-2">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="font-mono text-sm font-semibold text-foreground">
+                {isFrozen ? `🔒 ${account.account_id}` : account.account_id}
+              </span>
+              {isFrozen && (
+                <Badge
+                  variant="outline"
+                  className="text-[10px] px-1.5 py-0 bg-slate-800 text-slate-200 border-slate-500 gap-1"
+                >
+                  <Lock className="w-2.5 h-2.5" />
+                  FROZEN
+                </Badge>
+              )}
+            </div>
             <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
               <X className="w-3.5 h-3.5" />
             </button>

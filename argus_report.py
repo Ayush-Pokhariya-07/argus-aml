@@ -1,12 +1,12 @@
 """
-RIFT 2026 — AML Detection Report Generator
+ARGUS — AML Detection Report Generator
 Run: python3 rift_report.py
 """
 import json, statistics, textwrap, sys
 from collections import Counter
 from datetime import datetime
 
-src = sys.argv[1] if len(sys.argv) > 1 else "/tmp/rift_result.json"
+src = sys.argv[1] if len(sys.argv) > 1 else "/tmp/argus_result.json"
 with open(src) as f:
     d = json.load(f)
 
@@ -40,7 +40,7 @@ def risk_color_label(score):
 # ── HEADER ────────────────────────────────────────────────────────────────
 
 print(DIVIDER)
-print("   RIFT 2026 — MONEY MULING DETECTION  |  ANALYSIS REPORT")
+print("   ARGUS — GRAPH-NATIVE AML INTELLIGENCE  |  ANALYSIS REPORT")
 print(f"   Generated : {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
 print(f"   Dataset   : {src}")
 print(DIVIDER)

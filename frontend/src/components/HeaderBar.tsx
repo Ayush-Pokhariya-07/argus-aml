@@ -1,13 +1,15 @@
-import { Shield, Download, UploadCloud } from "lucide-react";
+import { Shield, Download, UploadCloud, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 interface HeaderBarProps {
   apiOnline: boolean;
   result: any;
   onNewAnalysis?: () => void;
+  frozenCount?: number;
 }
 
-const HeaderBar = ({ apiOnline, result, onNewAnalysis }: HeaderBarProps) => {
+const HeaderBar = ({ apiOnline, result, onNewAnalysis, frozenCount }: HeaderBarProps) => {
   const handleExport = () => {
     if (!result) return;
     
@@ -28,7 +30,7 @@ const HeaderBar = ({ apiOnline, result, onNewAnalysis }: HeaderBarProps) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `rift-analysis-${Date.now()}.json`;
+    a.download = `argus-analysis-${Date.now()}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -37,13 +39,29 @@ const HeaderBar = ({ apiOnline, result, onNewAnalysis }: HeaderBarProps) => {
     <header className="flex items-center justify-between px-5 py-3 border-b border-border bg-card">
       <div className="flex items-center gap-3">
         <Shield className="w-5 h-5 text-primary" />
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold tracking-wide text-foreground">RIFT 2026</span>
-          <span className="text-xs text-muted-foreground">·</span>
-          <span className="text-xs text-muted-foreground tracking-wide">AML Graph Intelligence Engine</span>
+        <div className="flex flex-col">
+          <span className="text-sm font-semibold tracking-wide text-foreground">
+            ARGUS — Graph-Native AML Intelligence Platform
+          </span>
+          <span className="text-[11px] text-muted-foreground tracking-wide">
+            Hybrid C++20 Graph Topology &amp; XGBoost Risk Scoring Engine
+          </span>
         </div>
       </div>
       <div className="flex items-center gap-3">
+        {typeof frozenCount === "number" && (
+          <Badge
+            variant="outline"
+            className={`text-xs gap-1.5 font-mono ${
+              frozenCount > 0
+                ? "bg-slate-800/80 text-slate-200 border-slate-500"
+                : "bg-card text-muted-foreground border-border"
+            }`}
+          >
+            <Lock className="w-3 h-3" />
+            {frozenCount} Frozen
+          </Badge>
+        )}
         <div className="flex items-center gap-2 text-xs">
           <span
             className={`w-2 h-2 rounded-full ${

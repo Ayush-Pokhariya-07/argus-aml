@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import axios from "axios";
 import { Shield, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 import HeaderBar from "@/components/HeaderBar";
 import Upload from "@/components/Upload";
 import SummaryCards from "@/components/SummaryCards";
@@ -33,14 +34,28 @@ const Index = () => {
   const [apiOnline, setApiOnline] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const [dashboardReady, setDashboardReady] = useState(false);
+  const [frozenAccounts, setFrozenAccounts] = useState<Set<string>>(new Set());
+  const [freezingRing, setFreezingRing] = useState(false);
   const dashboardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Health polling
+  // Health polling & sync initial frozen accounts
   useEffect(() => {
     const check = async () => {
       try {
         const res = await axios.get(`${API_BASE}/health`, { timeout: 3000 });
-        setApiOnline(res.data?.status === "ok");
+        const online = res.data?.status === "ok";
+        setApiOnline(online);
+        if (online) {
+          try {
+            const frozenRes = await axios.get(`${API_BASE}/api/v1/accounts/frozen`, { timeout: 3000 });
+            const list = Array.isArray(frozenRes.data)
+              ? frozenRes.data
+              : (frozenRes.data?.frozen_accounts ?? []);
+            setFrozenAccounts(new Set(list));
+          } catch {
+            // Non-fatal if frozen endpoint is temporarily unavailable
+          }
+        }
       } catch {
         setApiOnline(false);
       }
@@ -165,6 +180,60 @@ const Index = () => {
     setView("upload");
   }, []);
 
+  const updateFreezeStatus = useCallback(
+    async (action: "freeze" | "unfreeze", accountIds: string[]) => {
+      if (!accountIds || accountIds.length === 0) return;
+      setFreezingRing(true);
+      try {
+        const res = await axios.post(`${API_BASE}/api/v1/accounts/${action}`, {
+          account_ids: accountIds,
+        });
+        const returnedList: string[] | undefined = res.data?.frozen_accounts;
+        if (Array.isArray(returnedList)) {
+          setFrozenAccounts(new Set(returnedList));
+          toast.success(
+            action === "freeze"
+              ? `Froze ${accountIds.length} ring account(s) — ${res.data?.frozen_count ?? returnedList.length} total frozen`
+              : `Unfroze ${accountIds.length} ring account(s) — ${res.data?.frozen_count ?? returnedList.length} total frozen`
+          );
+        } else {
+          setFrozenAccounts((prev) => {
+            const next = new Set(prev);
+            for (const id of accountIds) {
+              if (action === "freeze") next.add(id);
+              else next.delete(id);
+            }
+            return next;
+          });
+          toast.success(
+            action === "freeze"
+              ? `Froze ${accountIds.length} ring account(s)`
+              : `Unfroze ${accountIds.length} ring account(s)`
+          );
+        }
+      } catch (err: any) {
+        const msg =
+          err?.response?.data?.detail ||
+          err?.message ||
+          `Failed to ${action} ring accounts.`;
+        toast.error(msg);
+      } finally {
+        setFreezingRing(false);
+      }
+    },
+    []
+  );
+
+  const handleFreezeRing = useCallback(
+    (accountIds: string[]) => updateFreezeStatus("freeze", accountIds),
+    [updateFreezeStatus]
+  );
+
+  const handleUnfreezeRing = useCallback(
+    (accountIds: string[]) => updateFreezeStatus("unfreeze", accountIds),
+    [updateFreezeStatus]
+  );
+
   // Called by GraphView when Cytoscape finishes initializing
   const handleGraphReady = useCallback(() => {
     // Small delay to let the full DOM paint before removing overlay
@@ -196,7 +265,7 @@ const Index = () => {
               border: '3px solid hsl(212 100% 67% / 0.2)',
               borderTopColor: 'hsl(212 100% 67%)',
               borderRadius: '50%',
-              animation: 'rift-spinner 0.8s linear infinite',
+              animation: 'argus-spinner 0.8s linear infinite',
             }}
           />
           <Shield className="absolute w-6 h-6 text-primary" />
@@ -261,11 +330,13 @@ const Index = () => {
             </div>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            RIFT 2026
+            ARGUS — Graph-Native AML Intelligence Platform
           </h1>
-          <p className="text-sm text-muted-foreground max-w-xs mx-auto leading-relaxed">
-            AML Graph Intelligence Engine — Upload a transaction CSV to detect
-            fraud rings, smurfing, and layered shell networks.
+          <p className="text-sm font-medium text-primary/90 max-w-lg mx-auto">
+            Hybrid C++20 Graph Topology &amp; XGBoost Risk Scoring Engine
+          </p>
+          <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
+            Upload a transaction CSV to detect fraud rings, smurfing, and layered shell networks.
           </p>
         </div>
 
@@ -330,7 +401,7 @@ const Index = () => {
               border: '3px solid hsl(212 100% 67% / 0.2)',
               borderTopColor: 'hsl(212 100% 67%)',
               borderRadius: '50%',
-              animation: 'rift-spinner 0.8s linear infinite',
+              animation: 'argus-spinner 0.8s linear infinite',
             }}
           />
           <p className="mt-3 text-sm text-muted-foreground">Rendering dashboard…</p>
@@ -340,6 +411,7 @@ const Index = () => {
         apiOnline={apiOnline}
         result={result}
         onNewAnalysis={handleNewAnalysis}
+        frozenCount={frozenAccounts.size}
       />
 
       <div className="flex flex-1 overflow-hidden">
@@ -350,6 +422,7 @@ const Index = () => {
               rings={rings}
               selectedRing={selectedRing}
               onSelectRing={setSelectedRing}
+              frozenAccounts={frozenAccounts}
             />
             {/* Score Legend */}
             <div className="space-y-2">
@@ -358,11 +431,10 @@ const Index = () => {
               </h3>
               <div className="space-y-1.5 text-xs px-1">
                 {[
-                  { color: "bg-risk-critical", label: "Critical ≥80" },
-                  { color: "bg-risk-high", label: "High ≥60" },
-                  { color: "bg-risk-medium", label: "Medium ≥40" },
-                  { color: "bg-risk-low", label: "Low ≥20" },
-                  { color: "bg-muted-foreground", label: "Minimal <20" },
+                  { color: "bg-red-500", label: "Critical (> 80)" },
+                  { color: "bg-amber-400", label: "High (50–80)" },
+                  { color: "bg-emerald-500", label: "Low (< 50)" },
+                  { color: "bg-slate-600 ring-1 ring-slate-400/50", label: "🔒 Frozen Account" },
                 ].map((tier) => (
                   <div key={tier.label} className="flex items-center gap-2">
                     <span className={`w-2.5 h-2.5 rounded-full ${tier.color}`} />
@@ -379,7 +451,7 @@ const Index = () => {
           <SummaryCards summary={summary} />
 
           {/* Graph */}
-          <div className="h-[450px] lg:h-[500px]">
+          <div className="h-[480px] lg:h-[530px]">
             <GraphView
               elements={elements}
               rings={rings}
@@ -388,6 +460,11 @@ const Index = () => {
               onSelectAccount={setSelectedAccount}
               onClearAccount={() => setSelectedAccount(null)}
               onReady={handleGraphReady}
+              frozenAccounts={frozenAccounts}
+              onFreezeRing={handleFreezeRing}
+              onUnfreezeRing={handleUnfreezeRing}
+              freezingRing={freezingRing}
+              onSelectRing={setSelectedRing}
             />
           </div>
 
@@ -396,11 +473,16 @@ const Index = () => {
               rings={rings}
               selectedRing={selectedRing}
               onSelectRing={setSelectedRing}
+              frozenAccounts={frozenAccounts}
+              onFreezeRing={handleFreezeRing}
+              onUnfreezeRing={handleUnfreezeRing}
+              freezingRing={freezingRing}
             />
             <SuspiciousAccounts
               accounts={accounts}
               selectedRing={selectedRing}
               onSelectAccount={setSelectedAccount}
+              frozenAccounts={frozenAccounts}
             />
           </div>
         </main>

@@ -1,6 +1,6 @@
 """
-Deterministic Risk Scoring Engine
-No machine learning — pure weighted rule-based scoring with diminishing
+ARGUS Risk Scoring Engine
+Weighted rule-based scoring with diminishing
 returns per category, per-category caps, and density-aware dampening.
 
 Design principles:
@@ -16,7 +16,7 @@ Design principles:
   4. Merchant dampening — existing rule retained.
 
 Target score tiers:
-  Hub mule (smurf hub + cycles): 80–100
+  Hub account (smurf hub + cycles): 80–100
   Multi-cycle members           : 60–85
   Shell intermediaries          : 45–65
   Single-pattern signals        : 25–50

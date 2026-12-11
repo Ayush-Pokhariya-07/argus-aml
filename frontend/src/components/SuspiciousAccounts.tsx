@@ -2,7 +2,8 @@ import { useState, useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Search, ArrowUpDown } from "lucide-react";
+import { Search, ArrowUpDown, Lock } from "lucide-react";
+import { getRiskBadge } from "@/lib/risk";
 
 interface Account {
   account_id: string;
@@ -15,16 +16,10 @@ interface SuspiciousAccountsProps {
   accounts: Account[];
   selectedRing: string | null;
   onSelectAccount: (account: Account) => void;
+  frozenAccounts?: Set<string>;
 }
 
-const getTierBadge = (score: number) => {
-  if (score >= 80) return { label: "🔴 CRITICAL", className: "bg-risk-critical/20 text-risk-critical border-risk-critical/30" };
-  if (score >= 60) return { label: "🟠 HIGH", className: "bg-risk-high/20 text-risk-high border-risk-high/30" };
-  if (score >= 40) return { label: "🟡 MEDIUM", className: "bg-risk-medium/20 text-risk-medium border-risk-medium/30" };
-  return { label: "🟢 LOW", className: "bg-risk-low/20 text-risk-low border-risk-low/30" };
-};
-
-const SuspiciousAccounts = ({ accounts, selectedRing, onSelectAccount }: SuspiciousAccountsProps) => {
+const SuspiciousAccounts = ({ accounts, selectedRing, onSelectAccount, frozenAccounts }: SuspiciousAccountsProps) => {
   const [search, setSearch] = useState("");
   const [sortAsc, setSortAsc] = useState(false);
 
@@ -64,14 +59,28 @@ const SuspiciousAccounts = ({ accounts, selectedRing, onSelectAccount }: Suspici
           </thead>
           <tbody>
             {filtered.map((a) => {
-              const tier = getTierBadge(a.score);
+              const tier = getRiskBadge(a.score);
+              const isFrozen = frozenAccounts?.has(a.account_id) ?? false;
               return (
                 <tr
                   key={a.account_id}
                   className="border-b border-border cursor-pointer hover:bg-elevated transition-colors"
                   onClick={() => onSelectAccount(a)}
                 >
-                  <td className="px-4 py-2.5 font-mono font-medium text-foreground">{a.account_id}</td>
+                  <td className="px-4 py-2.5 font-mono font-medium text-foreground">
+                    <div className="flex items-center gap-1.5">
+                      <span>{isFrozen ? `🔒 ${a.account_id}` : a.account_id}</span>
+                      {isFrozen && (
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] px-1.5 py-0 bg-slate-800 text-slate-200 border-slate-500 gap-1"
+                        >
+                          <Lock className="w-2.5 h-2.5" />
+                          FROZEN
+                        </Badge>
+                      )}
+                    </div>
+                  </td>
                   <td className="px-4 py-2.5 font-mono text-foreground">{a.score.toFixed(1)}</td>
                   <td className="px-4 py-2.5">
                     <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${tier.className}`}>{tier.label}</Badge>
