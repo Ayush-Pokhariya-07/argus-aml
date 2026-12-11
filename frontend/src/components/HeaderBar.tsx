@@ -1,0 +1,83 @@
+import { Shield, Download, UploadCloud } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+interface HeaderBarProps {
+  apiOnline: boolean;
+  result: any;
+  onNewAnalysis?: () => void;
+}
+
+const HeaderBar = ({ apiOnline, result, onNewAnalysis }: HeaderBarProps) => {
+  const handleExport = () => {
+    if (!result) return;
+    
+    // Export in the exact format with accounts, suspicious_accounts, fraud_rings, summary
+    const exportData = {
+      accounts: result.allAccounts || [],
+      suspicious_accounts: result.suspicious_accounts || [],
+      fraud_rings: result.fraud_rings || [],
+      summary: {
+        total_accounts_analyzed: result.summary?.total_accounts || 0,
+        suspicious_accounts_flagged: result.summary?.suspicious_count || 0,
+        fraud_rings_detected: result.summary?.ring_count || 0,
+        processing_time_seconds: result.summary?.processing_time || 0,
+      },
+    };
+    
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `rift-analysis-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <header className="flex items-center justify-between px-5 py-3 border-b border-border bg-card">
+      <div className="flex items-center gap-3">
+        <Shield className="w-5 h-5 text-primary" />
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-semibold tracking-wide text-foreground">RIFT 2026</span>
+          <span className="text-xs text-muted-foreground">·</span>
+          <span className="text-xs text-muted-foreground tracking-wide">AML Graph Intelligence Engine</span>
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 text-xs">
+          <span
+            className={`w-2 h-2 rounded-full ${
+              apiOnline ? "bg-risk-low" : "bg-risk-critical"
+            }`}
+          />
+          <span className="text-muted-foreground">
+            API {apiOnline ? "Online" : "Offline"}
+          </span>
+        </div>
+        {onNewAnalysis && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onNewAnalysis}
+            className="text-xs gap-1.5"
+          >
+            <UploadCloud className="w-3.5 h-3.5" />
+            New Analysis
+          </Button>
+        )}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleExport}
+          disabled={!result}
+          className="text-xs gap-1.5"
+        >
+          <Download className="w-3.5 h-3.5" />
+          Export JSON
+        </Button>
+      </div>
+    </header>
+  );
+};
+
+export default HeaderBar;

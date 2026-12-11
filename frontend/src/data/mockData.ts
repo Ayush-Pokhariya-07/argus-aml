@@ -1,0 +1,105 @@
+export const mockResult = {
+  summary: {
+    total_accounts: 1247,
+    suspicious_count: 38,
+    ring_count: 6,
+    processing_time: 2.74,
+  },
+  suspicious_accounts: [
+    { account_id: "ACC_00100", score: 92.3, ring_id: "RING_001", patterns: ["cycle_length_3", "smurfing_fan_in_hub", "shell_final_beneficiary"] },
+    { account_id: "ACC_00215", score: 87.1, ring_id: "RING_001", patterns: ["cycle_length_4", "layered_shell"] },
+    { account_id: "ACC_00342", score: 78.5, ring_id: "RING_002", patterns: ["smurfing_fan_out", "cycle_length_3"] },
+    { account_id: "ACC_00410", score: 74.2, ring_id: "RING_002", patterns: ["smurfing_fan_in_hub"] },
+    { account_id: "ACC_00523", score: 68.9, ring_id: "RING_003", patterns: ["layered_shell", "cycle_length_5"] },
+    { account_id: "ACC_00187", score: 65.0, ring_id: "RING_003", patterns: ["cycle_length_3"] },
+    { account_id: "ACC_00601", score: 55.4, ring_id: "RING_004", patterns: ["smurfing_fan_out"] },
+    { account_id: "ACC_00733", score: 48.2, ring_id: "RING_004", patterns: ["cycle_length_3", "smurfing_fan_in_hub"] },
+    { account_id: "ACC_00891", score: 42.1, ring_id: "RING_005", patterns: ["layered_shell"] },
+    { account_id: "ACC_00956", score: 35.7, ring_id: "RING_005", patterns: ["cycle_length_4"] },
+    { account_id: "ACC_01022", score: 28.3, ring_id: "RING_006", patterns: ["smurfing_fan_out"] },
+    { account_id: "ACC_01100", score: 22.0, ring_id: "RING_006", patterns: ["cycle_length_3"] },
+  ],
+  fraud_rings: [
+    { ring_id: "RING_001", risk_score: 91.5, members: ["ACC_00100", "ACC_00215", "ACC_00148", "ACC_00299", "ACC_00077"], pattern_types: ["cycle", "smurfing", "layered_shell"] },
+    { ring_id: "RING_002", risk_score: 76.3, members: ["ACC_00342", "ACC_00410", "ACC_00388", "ACC_00455"], pattern_types: ["smurfing", "cycle"] },
+    { ring_id: "RING_003", risk_score: 67.0, members: ["ACC_00523", "ACC_00187", "ACC_00560"], pattern_types: ["layered_shell", "cycle"] },
+    { ring_id: "RING_004", risk_score: 52.8, members: ["ACC_00601", "ACC_00733", "ACC_00650", "ACC_00712", "ACC_00680", "ACC_00699"], pattern_types: ["smurfing", "cycle"] },
+    { ring_id: "RING_005", risk_score: 39.0, members: ["ACC_00891", "ACC_00956", "ACC_00920"], pattern_types: ["layered_shell"] },
+    { ring_id: "RING_006", risk_score: 25.1, members: ["ACC_01022", "ACC_01100"], pattern_types: ["cycle"] },
+  ],
+  elements: [
+    // RING_001 nodes
+    { data: { id: "ACC_00100", label: "ACC_00100", score: 92.3, ring_id: "RING_001", patterns: ["cycle_length_3", "smurfing_fan_in_hub", "shell_final_beneficiary"] } },
+    { data: { id: "ACC_00215", label: "ACC_00215", score: 87.1, ring_id: "RING_001", patterns: ["cycle_length_4", "layered_shell"] } },
+    { data: { id: "ACC_00148", label: "ACC_00148", score: 60.0, ring_id: "RING_001", patterns: ["cycle_length_3"] } },
+    { data: { id: "ACC_00299", label: "ACC_00299", score: 55.0, ring_id: "RING_001", patterns: ["smurfing_fan_out"] } },
+    { data: { id: "ACC_00077", label: "ACC_00077", score: 70.0, ring_id: "RING_001", patterns: ["layered_shell"] } },
+    // RING_002 nodes
+    { data: { id: "ACC_00342", label: "ACC_00342", score: 78.5, ring_id: "RING_002", patterns: ["smurfing_fan_out", "cycle_length_3"] } },
+    { data: { id: "ACC_00410", label: "ACC_00410", score: 74.2, ring_id: "RING_002", patterns: ["smurfing_fan_in_hub"] } },
+    { data: { id: "ACC_00388", label: "ACC_00388", score: 50.0, ring_id: "RING_002", patterns: ["cycle_length_3"] } },
+    { data: { id: "ACC_00455", label: "ACC_00455", score: 45.0, ring_id: "RING_002", patterns: ["smurfing_fan_out"] } },
+    // RING_003 nodes
+    { data: { id: "ACC_00523", label: "ACC_00523", score: 68.9, ring_id: "RING_003", patterns: ["layered_shell", "cycle_length_5"] } },
+    { data: { id: "ACC_00187", label: "ACC_00187", score: 65.0, ring_id: "RING_003", patterns: ["cycle_length_3"] } },
+    { data: { id: "ACC_00560", label: "ACC_00560", score: 40.0, ring_id: "RING_003", patterns: ["layered_shell"] } },
+    // RING_004 nodes
+    { data: { id: "ACC_00601", label: "ACC_00601", score: 55.4, ring_id: "RING_004", patterns: ["smurfing_fan_out"] } },
+    { data: { id: "ACC_00733", label: "ACC_00733", score: 48.2, ring_id: "RING_004", patterns: ["cycle_length_3", "smurfing_fan_in_hub"] } },
+    { data: { id: "ACC_00650", label: "ACC_00650", score: 38.0, ring_id: "RING_004", patterns: ["cycle_length_3"] } },
+    { data: { id: "ACC_00712", label: "ACC_00712", score: 33.0, ring_id: "RING_004", patterns: ["smurfing_fan_out"] } },
+    { data: { id: "ACC_00680", label: "ACC_00680", score: 30.0, ring_id: "RING_004", patterns: [] } },
+    { data: { id: "ACC_00699", label: "ACC_00699", score: 28.0, ring_id: "RING_004", patterns: [] } },
+    // RING_005 nodes
+    { data: { id: "ACC_00891", label: "ACC_00891", score: 42.1, ring_id: "RING_005", patterns: ["layered_shell"] } },
+    { data: { id: "ACC_00956", label: "ACC_00956", score: 35.7, ring_id: "RING_005", patterns: ["cycle_length_4"] } },
+    { data: { id: "ACC_00920", label: "ACC_00920", score: 25.0, ring_id: "RING_005", patterns: [] } },
+    // RING_006 nodes
+    { data: { id: "ACC_01022", label: "ACC_01022", score: 28.3, ring_id: "RING_006", patterns: ["smurfing_fan_out"] } },
+    { data: { id: "ACC_01100", label: "ACC_01100", score: 22.0, ring_id: "RING_006", patterns: ["cycle_length_3"] } },
+    // Peripheral clean nodes
+    { data: { id: "ACC_00010", label: "ACC_00010", score: 5.0 } },
+    { data: { id: "ACC_00025", label: "ACC_00025", score: 8.0 } },
+    { data: { id: "ACC_00044", label: "ACC_00044", score: 12.0 } },
+    { data: { id: "ACC_00063", label: "ACC_00063", score: 3.0 } },
+    { data: { id: "ACC_00080", label: "ACC_00080", score: 15.0 } },
+    // RING_001 edges (cycle)
+    { data: { source: "ACC_00100", target: "ACC_00215", amount: 45000, ring_id: "RING_001", ring_edge: true } },
+    { data: { source: "ACC_00215", target: "ACC_00148", amount: 32000, ring_id: "RING_001", ring_edge: true } },
+    { data: { source: "ACC_00148", target: "ACC_00100", amount: 28000, ring_id: "RING_001", ring_edge: true } },
+    { data: { source: "ACC_00299", target: "ACC_00100", amount: 18000, ring_id: "RING_001", ring_edge: true } },
+    { data: { source: "ACC_00077", target: "ACC_00215", amount: 22000, ring_id: "RING_001", ring_edge: true } },
+    { data: { source: "ACC_00299", target: "ACC_00077", amount: 9500, ring_id: "RING_001", ring_edge: true } },
+    // RING_002 edges
+    { data: { source: "ACC_00342", target: "ACC_00410", amount: 25000, ring_id: "RING_002", ring_edge: true } },
+    { data: { source: "ACC_00410", target: "ACC_00388", amount: 19000, ring_id: "RING_002", ring_edge: true } },
+    { data: { source: "ACC_00388", target: "ACC_00342", amount: 15000, ring_id: "RING_002", ring_edge: true } },
+    { data: { source: "ACC_00455", target: "ACC_00342", amount: 11000, ring_id: "RING_002", ring_edge: true } },
+    // RING_003 edges
+    { data: { source: "ACC_00523", target: "ACC_00187", amount: 20000, ring_id: "RING_003", ring_edge: true } },
+    { data: { source: "ACC_00187", target: "ACC_00560", amount: 14000, ring_id: "RING_003", ring_edge: true } },
+    { data: { source: "ACC_00560", target: "ACC_00523", amount: 10000, ring_id: "RING_003", ring_edge: true } },
+    // RING_004 edges
+    { data: { source: "ACC_00601", target: "ACC_00733", amount: 8000, ring_id: "RING_004", ring_edge: true } },
+    { data: { source: "ACC_00733", target: "ACC_00650", amount: 6500, ring_id: "RING_004", ring_edge: true } },
+    { data: { source: "ACC_00650", target: "ACC_00712", amount: 5000, ring_id: "RING_004", ring_edge: true } },
+    { data: { source: "ACC_00712", target: "ACC_00680", amount: 4200, ring_id: "RING_004", ring_edge: true } },
+    { data: { source: "ACC_00680", target: "ACC_00699", amount: 3800, ring_id: "RING_004", ring_edge: true } },
+    { data: { source: "ACC_00699", target: "ACC_00601", amount: 7500, ring_id: "RING_004", ring_edge: true } },
+    // RING_005 edges
+    { data: { source: "ACC_00891", target: "ACC_00956", amount: 6000, ring_id: "RING_005", ring_edge: true } },
+    { data: { source: "ACC_00956", target: "ACC_00920", amount: 4500, ring_id: "RING_005", ring_edge: true } },
+    { data: { source: "ACC_00920", target: "ACC_00891", amount: 3200, ring_id: "RING_005", ring_edge: true } },
+    // RING_006 edges
+    { data: { source: "ACC_01022", target: "ACC_01100", amount: 3000, ring_id: "RING_006", ring_edge: true } },
+    { data: { source: "ACC_01100", target: "ACC_01022", amount: 2800, ring_id: "RING_006", ring_edge: true } },
+    // Cross-ring / peripheral edges
+    { data: { source: "ACC_00010", target: "ACC_00100", amount: 2000 } },
+    { data: { source: "ACC_00025", target: "ACC_00342", amount: 1500 } },
+    { data: { source: "ACC_00044", target: "ACC_00601", amount: 1200 } },
+    { data: { source: "ACC_00063", target: "ACC_00025", amount: 800 } },
+    { data: { source: "ACC_00080", target: "ACC_00523", amount: 1800 } },
+    { data: { source: "ACC_00100", target: "ACC_00342", amount: 5000 } },
+    { data: { source: "ACC_00523", target: "ACC_00733", amount: 3500 } },
+  ],
+};

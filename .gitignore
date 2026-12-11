@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+build/
+.env
+*.exe
+*.so
+*.pyd
+data/*.csv
