@@ -2,386 +2,210 @@
 
 **Hybrid C++20 Graph Topology & XGBoost Risk Scoring Engine**
 
-> **Tech Stack:** FastAPI · NetworkX · Pandas · React · Cytoscape.js
+> **Tech Stack:** C++20 · FastAPI · NetworkX · XGBoost · scikit-learn · Pandas · React 18 · TypeScript · Cytoscape.js
 
 ---
 
 ## Overview
 
-A production-grade AML (Anti-Money Laundering) graph intelligence platform that detects illicit financial networks in transaction data using a **Hybrid C++20 Graph Topology & XGBoost Risk Scoring Engine**.
+**ARGUS** is a graph-native Anti-Money Laundering (AML) intelligence platform that combines a native **C++20 topological detection engine** with **NetworkX centrality features**, a trained **XGBoost risk scorer**, and an interactive **React + Cytoscape.js investigation dashboard**.
 
-### Detected Patterns
+### End-to-End Hybrid Pipeline (Phase I)
 
-| Pattern | Algorithm | Description |
-|---------|-----------|-------------|
-| Circular Fund Routing | Depth-limited DFS | Directed cycles of length 3–5 |
-| Smurfing | Sliding-window fan-in/fan-out | ≥10 unique counterparties within 72 h |
-| Layered Shell Networks | Shell-DFS | Chains ≥3 through low-activity nodes |
+1. **C++20 Graph Topology Engine (`cpp_engine/engine.cpp` -> `cpp_engine/argus_engine.exe`)**
+   - Invoked from FastAPI via `subprocess.run` on uploaded CSVs (with a safe Python fallback if the binary is unavailable).
+   - **Bounded Cycle DFS (Length 3–6):** Detects simple directed circular layering chains while pruning hops with `time_diff < 0`, `time_diff > 72 * 3600` seconds, or value-retention ratio `(amount_out / amount_in) < 0.80`.
+   - **48-Hour Smurf Funnel Detection (`detect_smurf_funnels`):** Flags receiver hubs collecting transfers from `>= 10` distinct senders with structured amounts in `$8,500.0–$9,900.0` inside any 48-hour sliding window.
+   - Outputs `cycle_accounts`, `smurf_accounts`, `cycles_found`, and `latency_ms` (`std::chrono::high_resolution_clock`).
+2. **Ring Merging & Deduplication (`backend/main.py`)**
+   - Groups C++ `cycle_accounts` into connected components on the transaction graph to surface distinct layering rings (`cycle`), and expands each C++ smurf hub with its incoming `$8,500–$9,900` senders into `smurfing` rings, deduplicating against legacy detectors (`cycle_detector.py`, `smurf_detector.py`, `shell_detector.py`).
+3. **Topological Feature Extraction & XGBoost Risk Scoring (`ml/features.py`, `ml/risk_scorer.py`)**
+   - Extracts 10 structural, flow, temporal, and topological features (`in_degree`, `out_degree`, `in_out_ratio`, `avg_in_amount`, `max_in_amount`, `tx_velocity_24h`, `pagerank`, `betweenness_centrality`, `cycle_flag`, `smurf_flag`), injecting C++ `cycle_accounts` and `smurf_accounts` directly.
+   - Scores every account `0–100` with `ml/xgb_model.json` via `predict_risk_score()` (flagging alerts at `>= 75.0`, with safe fallback to legacy rule-based scoring) and updates ring `risk_score` values (`max` for `cycle`, `mean` for `smurfing`/other).
+4. **Interactive React + Cytoscape.js Analyst Workbench (`frontend/`)**
+   - Displays summary metrics including live **C++20 Engine Latency** (`cpp_engine.latency_ms` in `ms`), color-coded risk badges (**red** for `> 80`, **amber** for `50–80`, **green** for `< 50`), and interactive subgraph isolation.
+   - Supports a full **Freeze Entire Ring** / **🔓 Unfreeze Ring** analyst workflow backed by `POST /api/v1/accounts/freeze`, `POST /api/v1/accounts/unfreeze`, and `GET /api/v1/accounts/frozen`, updating `.frozen-node` dark/slate borders, `'🔒 '` node label prefixes in Cytoscape, and live frozen count badges across the UI.
 
----
-
-## Architecture Diagram
+### Architecture Diagram
 
 ```mermaid
 flowchart TD
-    User(["👤 Analyst / User"])
-    Upload["📁 CSV Upload\n(React Frontend)"]
-    API["⚡ FastAPI\nPOST /analyze"]
-    Validator["🔍 Validator\nSchema · Type Coercion · Timestamp Parsing"]
-    GraphBuilder["🕸️ TransactionGraph\nNetworkX DiGraph\nAdjacency Lookups O(n)"]
-
-    subgraph Detectors["Detection Layer (Parallel)"]
-        Cycle["🔄 CycleDetector\nDepth-limited DFS\nCycles len 3–5"]
-        Smurf["💸 SmurfDetector\nSliding-window 72h\nFan-in / Fan-out ≥10"]
-        Shell["🐚 ShellDetector\nShell-DFS\nChains ≥3 low-activity nodes"]
-    end
-
-    FeatureExtractor["📊 FeatureExtractor\nStructural · Flow · Temporal"]
-    RiskScorer["⚖️ RiskScorer\nWeighted Rules\n+ MerchantDampeningRule"]
-    Aggregator["🗂️ RingAggregator\n+ RingConsolidator"]
-    JSONOut["📦 JSON Response"]
-
-    subgraph Frontend["React Frontend"]
-        SummaryCards["📈 SummaryCards"]
-        RingTable["📋 RingTable"]
-        GraphView["🌐 Cytoscape.js\nGraph Visualisation"]
-        SuspiciousAcct["🚨 SuspiciousAccounts"]
-    end
+    User(["👤 AML Analyst"])
+    Upload["📁 CSV Upload\n(React + Vite Frontend)"]
+    API["⚡ FastAPI Backend\nPOST /analyze · POST /graph-data"]
+    Validator["🔍 CSV Validator\nSchema · Types · Timestamps"]
+    Cpp["⚙️ C++20 Engine\ncpp_engine/argus_engine.exe\nBounded DFS 3-6 · 48h Smurf Funnel"]
+    Legacy["🕸️ NetworkX TransactionGraph\n+ Legacy Ring Consolidation"]
+    MLFeat["📊 ml/features.py\nPageRank · Betweenness · 24h Velocity\n+ C++ Cycle/Smurf Flags"]
+    XGB["🤖 ml/risk_scorer.py\nXGBClassifier (ml/xgb_model.json)\n0-100 Score · Alerts >= 75"]
+    State["🧠 In-Memory State\nLATEST_ALERTS · FROZEN_ACCOUNTS"]
+    UI["🌐 React + Cytoscape.js Dashboard\nSummaryCards · GraphView · RingTable\nFreeze / Unfreeze Ring Workflow"]
 
     User --> Upload
-    Upload -->|"HTTP POST multipart/form-data"| API
+    Upload -->|"multipart/form-data"| API
     API --> Validator
-    Validator -->|"Validated DataFrame"| GraphBuilder
-    GraphBuilder --> Cycle
-    GraphBuilder --> Smurf
-    GraphBuilder --> Shell
-    Cycle --> FeatureExtractor
-    Smurf --> FeatureExtractor
-    Shell --> FeatureExtractor
-    FeatureExtractor --> RiskScorer
-    RiskScorer --> Aggregator
-    Aggregator --> JSONOut
-    JSONOut -->|"JSON"| SummaryCards
-    JSONOut -->|"JSON"| RingTable
-    JSONOut -->|"JSON"| GraphView
-    JSONOut -->|"JSON"| SuspiciousAcct
+    Validator --> Cpp
+    Validator --> Legacy
+    Cpp -->|"cycle_accounts · smurf_accounts · latency_ms"| Legacy
+    Cpp -->|"cycle/smurf flags"| MLFeat
+    Legacy --> MLFeat
+    MLFeat --> XGB
+    XGB --> State
+    State -->|"JSON + Cytoscape elements"| UI
+    UI -->|"POST freeze / unfreeze"| State
 
-    style Detectors fill:#1e3a5f,stroke:#3b82f6,color:#fff
-    style Frontend fill:#1a3a2a,stroke:#22c55e,color:#fff
-    style Validator fill:#3b1f1f,stroke:#ef4444,color:#fff
-    style GraphBuilder fill:#2a2a3a,stroke:#a78bfa,color:#fff
-    style FeatureExtractor fill:#2a2a3a,stroke:#a78bfa,color:#fff
-    style RiskScorer fill:#2a2a3a,stroke:#a78bfa,color:#fff
-    style Aggregator fill:#2a2a3a,stroke:#a78bfa,color:#fff
+    style Cpp fill:#1e3a5f,stroke:#3b82f6,color:#fff
+    style XGB fill:#2a2a3a,stroke:#a78bfa,color:#fff
+    style UI fill:#1a3a2a,stroke:#22c55e,color:#fff
 ```
+
+### Phase-II Roadmap
+
+- **Persistent Graph Store (Neo4j + GDS):** Replace ephemeral in-memory `FROZEN_ACCOUNTS` / `LATEST_ALERTS` and single-session graphs with persistent Neo4j storage and Neo4j Graph Data Science (GDS) community/embedding pipelines.
+- **In-Process `pybind11` Bindings:** Replace temporary-file `subprocess.run` invocation of `argus_engine.exe` with native `pybind11` C++20 bindings for zero-copy DataFrame/edge-list ingestion directly inside the FastAPI worker.
 
 ---
 
-## Tech Stack
+## Directory Structure
 
-### Backend
-- **FastAPI** — REST API server
-- **NetworkX** — directed graph construction and analysis
-- **Pandas** — data loading and temporal sliding windows
-- **NumPy** — statistical feature computation
-- **Uvicorn** — ASGI server
-
-### Frontend
-- **React 18** — UI framework
-- **Cytoscape.js** — interactive graph visualisation
-- **cytoscape-cola** — force-directed layout
-- **Axios** — HTTP client
-
----
-
-## Algorithm Details
-
-### 1. Cycle Detection (Circular Fund Routing)
-
-**Algorithm:** Depth-limited iterative-deepening DFS  
-**Complexity:** O(V × d^5) where d = average out-degree (fast for sparse graphs)
-
-```
-For each node v:
-  DFS(v, path=[v], depth_limit=5)
-    For each successor u of current node:
-      If u == v AND len(path) ∈ [3,5]:
-        → record cycle
-      Elif u not in path:
-        → recurse
-
-Normalise: rotate cycle to lex-smallest prefix → deduplicate with set
-```
-
-Parameters: min cycle length = 3, max = 5
-
-### 2. Smurfing Detection (Fan-in / Fan-out)
-
-**Algorithm:** O(n log n) two-pointer sliding window  
-**Complexity:** O(n log n) — dominated by timestamp sort per account
-
-```
-For each account a:
-  Sort transactions by timestamp
-  Two-pointer window of width 72 hours:
-    Count unique counterparties in window
-    If count ≥ 10 → SMURFING RING
-```
-
-Thresholds: 72-hour window, ≥10 unique counterparties
-
-### 3. Layered Shell Network Detection
-
-**Algorithm:** Shell-filtered DFS  
-**Complexity:** O(V × k × d^k) where k = max_chain_depth (capped at 8)
-
-```
-Precompute shell_accounts = {a : tx_count(a) ≤ 3}
-
-For each non-shell start node s:
-  DFS through only shell intermediaries
-  If path length ≥ 3 → record chain
-```
-
-Shell threshold: accounts with total_tx_count ≤ 3
-
----
-
-## Suspicion Score Methodology
-
-Weighted risk scoring signals:
-
-| Signal | Score |
-|--------|-------|
-| Cycle length 3 | +40 |
-| Cycle length 4 | +35 |
-| Cycle length 5 | +30 |
-| Smurfing fan-in hub | +45 |
-| Smurfing fan-out hub | +40 |
-| Smurfing member | +20 |
-| Shell intermediary | +25 |
-| Shell final beneficiary | +20 |
-| High clustering coefficient (>0.5) | +10 |
-| High burst score (>0.7) | +15 |
-| High uniformity score (>0.8) | +10 |
-| High tx velocity (>10/hr) | +10 |
-
-- Scores capped at **100**, floored at **0**
-- Rounded to **2 decimal places**
-
----
-
-## False Positive Control — Merchant Dampening
-
-High-volume legitimate merchants (e.g. payment processors) can exhibit
-fan-out patterns without being illicit accounts. The dampening rule fires when:
-
-```
-distributor_flag = True
-AND time_span_hours > 720   # active > 30 days
-AND amount_variance > median_variance   # diverse transaction sizes
-AND unique_receivers > 50   # genuinely broad customer base
-```
-
-Effect: multiply raw score × 0.70 (−30% reduction) and add
-`"merchant_dampening_applied"` to detected_patterns for auditability.
-
----
-
-## Complexity Analysis
-
-| Operation | Complexity |
-|-----------|-----------|
-| Graph construction | O(n) |
-| Cycle detection | O(V × d^5) |
-| Smurfing detection | O(n log n) |
-| Shell detection | O(V × d^8) with pruning |
-| Feature extraction | O(n + E) |
-| Risk scoring | O(A) — A = accounts |
-| Total | ≤ O(n log n) practical |
-
-Designed to handle 10,000 transactions in ≤ 30 seconds.
-
----
-
-## JSON Output Format
-
-```json
-{
-  "suspicious_accounts": [
-    {
-      "account_id": "ACC_F001",
-      "suspicion_score": 87.50,
-      "detected_patterns": ["cycle_length_3", "high_velocity"],
-      "ring_id": "RING_001"
-    }
-  ],
-  "fraud_rings": [
-    {
-      "ring_id": "RING_001",
-      "member_accounts": ["ACC_F001", "ACC_F002", "ACC_F003"],
-      "pattern_type": "cycle",
-      "risk_score": 87.50
-    }
-  ],
-  "summary": {
-    "total_accounts_analyzed": 500,
-    "suspicious_accounts_flagged": 15,
-    "fraud_rings_detected": 4,
-    "processing_time_seconds": 2.30
-  }
-}
-```
-
----
-
-## Installation Guide
-
-### Prerequisites
-- Python 3.11+
-- Node.js 18+
-
-### Backend
-
-```bash
-# From project root
-pip install -r requirements.txt
-
-# Run development server
-uvicorn backend.main:app --reload --port 8000
-```
-
-Backend available at http://localhost:8000  
-Swagger UI at http://localhost:8000/docs
-
-### Frontend
-
-```bash
-cd frontend
-npm install
-npm start
-```
-
-Frontend available at http://localhost:3000
-
-The React dev server proxies `/graph-data` and `/analyze` to `localhost:8000`.
-
----
-
-## Usage
-
-1. Generate or prepare a CSV with columns:
-   `transaction_id, sender_id, receiver_id, amount, timestamp`
-
-2. Generate the included sample:
-   ```bash
-   python generate_sample.py
-   # → sample_transactions.csv (500 rows with embedded fraud patterns)
-   ```
-
-3. Open the web app, upload the CSV, click **Analyse Transactions**.
-
-4. Explore:
-   - Graph: red nodes = high risk, purple border = in a ring
-   - Click any node to see its scores and patterns
-   - Fraud Rings table: expand rows to see all member accounts
-   - Download JSON button: exports the full detection report
-
----
-
-## API Endpoints
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/health` | Liveness check |
-| POST | `/analyze` | Full analysis → JSON report |
-| POST | `/graph-data` | Full analysis + Cytoscape elements |
-
-Both POST endpoints accept `multipart/form-data` with a `file` field.
-
----
-
-## Deployment (Render - Free Tier)
-
-### Backend (Web Service)
-1. Push to GitHub
-2. New **Web Service** on [render.com](https://render.com)
-3. Root directory: `backend`
-4. Build: `pip install -r requirements.txt`
-5. Start: `uvicorn main:app --host 0.0.0.0 --port $PORT`
-
-### Frontend (Vercel or Render Static Site)
-
-**Option A: Vercel (Recommended for frontend)**
-1. Go to [vercel.com](https://vercel.com)
-2. Import your GitHub repository
-3. Root directory: `frontend`
-4. Env var: `VITE_API_URL=https://argus-aml-backend.onrender.com`
-5. Deploy! See [VERCEL.md](VERCEL.md) for details.
-
-**Option B: Render Static Site**
-1. New **Static Site** on Render
-2. Root directory: `frontend`
-3. Build: `npm install && npm run build`
-4. Publish: `frontend/dist`
-5. Env var: `VITE_API_URL=https://argus-aml-backend.onrender.com`
-
-**No credit card required!** See [DEPLOYMENT.md](DEPLOYMENT.md) or [VERCEL.md](VERCEL.md) for detailed instructions.
-
----
-
-## Folder Structure
-
-```
+```text
 argus-aml/
 ├── backend/
-│   ├── main.py                  # FastAPI app
-│   ├── requirements.txt
+│   ├── main.py                      # FastAPI app (/analyze, /graph-data, /api/v1/*)
+│   ├── requirements.txt             # Core FastAPI / Pandas / NetworkX dependencies
 │   ├── graph/
-│   │   └── builder.py           # TransactionGraph (DiGraph + lookups)
+│   │   └── builder.py               # TransactionGraph (NetworkX DiGraph + lookups)
 │   ├── detection/
-│   │   ├── cycle_detector.py    # DFS cycle detection
-│   │   ├── smurf_detector.py    # Sliding-window smurfing
-│   │   └── shell_detector.py    # Layered shell chains
+│   │   ├── cycle_detector.py        # Legacy DFS cycle detector
+│   │   ├── smurf_detector.py        # Legacy sliding-window smurfing detector
+│   │   └── shell_detector.py        # Layered shell chain detector
 │   ├── scoring/
-│   │   ├── feature_extractor.py # Per-account feature computation
-│   │   └── risk_scorer.py       # Risk scoring engine
+│   │   ├── feature_extractor.py     # Legacy rule-engine feature extractor
+│   │   └── risk_scorer.py           # Legacy rule-based fallback scorer
 │   └── utils/
-│       ├── validator.py         # CSV schema validation
-│       └── aggregator.py        # Ring merging + risk aggregation
+│       ├── validator.py             # CSV schema validation & type casting
+│       ├── aggregator.py            # Ring aggregation & primary ring mapping
+│       └── ring_consolidator.py     # Multi-phase community ring consolidation
+├── cpp_engine/
+│   ├── engine.cpp                   # C++20 bounded DFS & 48h smurf funnel engine
+│   └── argus_engine.exe             # Compiled native binary invoked by FastAPI
+├── data/
+│   ├── generate_argus_data.py       # Synthetic 50k txn + demo dataset generator
+│   ├── accounts.csv                 # Generated synthetic account metadata (5,000 rows)
+│   ├── transactions.csv             # Full synthetic transaction benchmark (50,000 rows)
+│   └── demo_transactions.csv        # Demo subset (1,700 rows: 4 layering + 2 smurf rings)
+├── ml/
+│   ├── features.py                  # Topological & behavioral feature engineering
+│   ├── risk_scorer.py               # XGBoost training & predict_risk_score()
+│   └── xgb_model.json               # Pre-trained XGBClassifier model artifact
 ├── frontend/
-│   ├── package.json
+│   ├── index.html                   # App metadata & browser title
+│   ├── package.json                 # React, Vite, Tailwind, Cytoscape.js deps
+│   ├── vite.config.ts               # Vite dev server config (port 8080)
 │   └── src/
-│       ├── App.js
-│       ├── index.js
-│       ├── index.css
+│       ├── App.tsx                  # Root router & providers
+│       ├── pages/
+│       │   └── Index.tsx            # Upload flow, state management & freeze/unfreeze handlers
+│       ├── lib/
+│       │   └── risk.ts              # Shared >80 red / 50-80 amber / <50 green badge helpers
 │       └── components/
-│           ├── Upload.js        # Drag-and-drop CSV upload
-│           ├── GraphView.js     # Cytoscape.js graph
-│           ├── RingTable.js     # Fraud ring summary
-│           └── SuspiciousAccounts.js
-├── generate_sample.py           # Sample data generator
-├── requirements.txt             # Root-level (for Render)
-├── Procfile                     # Heroku/Railway start command
-├── render.yaml                  # Render deployment config
+│           ├── HeaderBar.tsx        # App bar, API status, JSON export & live frozen count
+│           ├── SummaryCards.tsx     # Summary KPIs including live C++20 Engine Latency
+│           ├── GraphView.tsx        # Cytoscape.js canvas, subgraph header & freeze toggle
+│           ├── RingSidebar.tsx      # Selectable fraud rings & risk legend
+│           ├── RingTable.tsx        # Expandable ring table with Freeze/Unfreeze Ring
+│           ├── SuspiciousAccounts.tsx # Searchable/sortable flagged accounts table
+│           ├── AccountTooltip.tsx   # Node inspection card with frozen indicator
+│           └── Upload.tsx           # Drag-and-drop CSV upload
+├── argus_report.py                  # CLI analysis report formatter
+├── generate_sample.py               # Small 500-row sample CSV generator
+├── parse_result.py                  # Stdin JSON summary printer
+├── sample_transactions.csv          # Small sample transaction CSV
+├── render.yaml                      # Render deployment blueprint
+├── vercel.json                      # Vercel frontend deployment config
 └── README.md
 ```
 
 ---
 
-## Known Limitations
+## Local Setup & Run Commands
 
-1. **Cycle detection depth:** capped at 5 hops. Deeper laundering chains are not detected by default. Can be raised via `MAX_CYCLE_LEN`.
+### Prerequisites
 
-2. **Smurfing threshold:** 10 unique counterparties. Adjust `FAN_THRESHOLD` in `smurf_detector.py` for different regulatory contexts.
+- **C++ Compiler:** `g++` with C++20 support (or MinGW `g++` on Windows)
+- **Python:** 3.11+ (project `.python-version` / tested on Python 3.12–3.13)
+- **Node.js:** 18+
 
-3. **Shell threshold:** ≤3 total transactions classifies an account as a shell. May cause false positives for genuinely new accounts.
+### 1. Compile the C++20 Engine
 
-4. **Graph layout:** Cytoscape cola layout can be slow for >1,000 nodes. For very large graphs the fallback `cose` layout is used.
+```bash
+# From project root (standard C++20 toolchain)
+g++ -O3 -std=c++20 cpp_engine/engine.cpp -o cpp_engine/argus_engine.exe
+```
 
-5. **No persistence:** Results are not stored; each upload is a fresh analysis session.
+> **Note:** On legacy MinGW GCC 6.x on Windows where `-std=c++20` is unavailable, `cpp_engine/engine.cpp` also compiles cleanly with `g++ -O3 -std=c++14 -Wall -Wextra cpp_engine/engine.cpp -o cpp_engine/argus_engine.exe`.
 
-6. **CSV size:** Tested up to 10,000 transactions. Beyond this, performance is not guaranteed within 30 seconds.
+### 2. Install Backend & ML Dependencies
+
+```bash
+# From project root
+pip install -r backend/requirements.txt xgboost scikit-learn faker
+```
+
+### 3. Generate Synthetic Data & Train the XGBoost Model
+
+```bash
+# From project root: generates data/accounts.csv, data/transactions.csv, data/demo_transactions.csv
+python data/generate_argus_data.py
+
+# Trains XGBClassifier and saves ml/xgb_model.json
+python -m ml.risk_scorer
+```
+
+### 4. Start the FastAPI Backend
+
+```bash
+cd backend
+uvicorn main:app --reload --port 8000
+```
+
+- API base URL: `http://localhost:8000`
+- Interactive Swagger docs: `http://localhost:8000/docs`
+
+### 5. Start the Frontend Dashboard
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+- Frontend URL (Vite `vite.config.ts`): `http://localhost:8080`
+- Set `VITE_API_URL=http://localhost:8000` (default fallback in `frontend/src/pages/Index.tsx`).
+- Upload `data/demo_transactions.csv` in the UI to inspect all 6 fraud rings, XGBoost risk scores, C++20 latency telemetry, and interactive ring freezing/unfreezing.
+
+---
+
+## API Endpoints
+
+| Method | Path | Request / Input | Response Keys | Description |
+|--------|------|-----------------|---------------|-------------|
+| `GET` | `/health` | — | `status` | Liveness check (`{"status": "ok"}`) |
+| `POST` | `/analyze` | `multipart/form-data` (`file`: `.csv`) | `accounts`, `suspicious_accounts`, `fraud_rings`, `summary` (incl. `cpp_engine`) | Runs C++20 engine + legacy consolidation + XGBoost scoring |
+| `POST` | `/graph-data` | `multipart/form-data` (`file`: `.csv`) | `elements`, `accounts`, `suspicious_accounts`, `fraud_rings`, `summary` (incl. `cpp_engine`) | Full analysis plus Cytoscape-compatible graph nodes & edges |
+| `GET` | `/api/v1/alerts` | — | `alerts` (`account_id`, `risk_score`, `ring_id`, `patterns`, `frozen`), `count` | Ranked high-risk alerts (`risk_score >= 75`) sorted descending |
+| `POST` | `/api/v1/accounts/freeze` | JSON `{"account_ids": ["..."]}` | `frozen_count`, `frozen_accounts` | Adds stripped IDs to in-memory `FROZEN_ACCOUNTS` set |
+| `POST` | `/api/v1/accounts/unfreeze` | JSON `{"account_ids": ["..."]}` | `frozen_count`, `frozen_accounts` | Removes stripped IDs from `FROZEN_ACCOUNTS` |
+| `GET` | `/api/v1/accounts/frozen` | — | `frozen_count`, `frozen_accounts` | Returns the current sorted list of frozen account IDs |
+
+---
+
+## Verified Phase-I Benchmarks
+
+| Benchmark / Dataset | Scale | Observed Result |
+|---------------------|-------|-----------------|
+| **Full Benchmark (`data/transactions.csv`)** | 50,000 transactions (5,000 accounts) | C++20 engine scanned in **~242–252 ms** (`242.477 ms` observed), detecting **31 cycles** and **5 smurfing funnel hubs** |
+| **Demo Dataset (`data/demo_transactions.csv`)** | 1,700 transactions (1,573 accounts) | Surfacing **6/6 ground-truth fraud rings** (**4** layering `cycle` rings + **2** `smurfing` rings), **74** suspicious accounts flagged (`72` alerts `>= 75`), C++20 latency **~6–11 ms** (`6.387 ms` standalone, `8.043 ms` via FastAPI subprocess) |
 
 ---
 
