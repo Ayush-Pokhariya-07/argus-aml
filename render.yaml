@@ -1,4 +1,4 @@
-# RIFT 2026 — Full Stack Deployment (Render Blueprint)
+# ARGUS — Full Stack Deployment (Render Blueprint)
 # NOTE: Blueprint deployments require a credit card on file with Render
 # For free tier deployment without card details, deploy manually:
 # - Backend as Web Service
@@ -8,7 +8,7 @@
 services:
   # Backend API Service
   - type: web
-    name: rift2026-backend
+    name: argus-aml-backend
     runtime: python
     rootDir: backend
     buildCommand: pip install -r requirements.txt
@@ -20,7 +20,7 @@ services:
 
   # Frontend Service
   - type: web
-    name: rift2026-frontend
+    name: argus-aml-frontend
     runtime: node
     buildCommand: cd frontend && npm install && npm run build
     startCommand: cd frontend && npm run preview -- --host 0.0.0.0 --port $PORT

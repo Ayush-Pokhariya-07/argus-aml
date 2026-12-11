@@ -88,7 +88,7 @@ export default {
           "0%, 100%": { opacity: "1" },
           "50%": { opacity: "0.7" },
         },
-        "rift-spin": {
+        "argus-spin": {
           from: { transform: "rotate(0deg)" },
           to: { transform: "rotate(360deg)" },
         },
@@ -97,7 +97,7 @@ export default {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "pulse-subtle": "pulse-subtle 2s ease-in-out infinite",
-        "rift-spin": "rift-spin 1s linear infinite",
+        "argus-spin": "argus-spin 1s linear infinite",
       },
     },
   },

@@ -1,7 +1,7 @@
 """
 Feature Extractor
 Computes per-account structural, flow, and temporal features for the
-deterministic risk scoring engine.
+risk scoring engine.
 All computations are O(n) or O(n log n).
 """
 

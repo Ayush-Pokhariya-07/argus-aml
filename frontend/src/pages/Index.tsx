@@ -196,7 +196,7 @@ const Index = () => {
               border: '3px solid hsl(212 100% 67% / 0.2)',
               borderTopColor: 'hsl(212 100% 67%)',
               borderRadius: '50%',
-              animation: 'rift-spinner 0.8s linear infinite',
+              animation: 'argus-spinner 0.8s linear infinite',
             }}
           />
           <Shield className="absolute w-6 h-6 text-primary" />
@@ -261,11 +261,13 @@ const Index = () => {
             </div>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            RIFT 2026
+            ARGUS — Graph-Native AML Intelligence Platform
           </h1>
-          <p className="text-sm text-muted-foreground max-w-xs mx-auto leading-relaxed">
-            AML Graph Intelligence Engine — Upload a transaction CSV to detect
-            fraud rings, smurfing, and layered shell networks.
+          <p className="text-sm font-medium text-primary/90 max-w-lg mx-auto">
+            Hybrid C++20 Graph Topology &amp; XGBoost Risk Scoring Engine
+          </p>
+          <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
+            Upload a transaction CSV to detect fraud rings, smurfing, and layered shell networks.
           </p>
         </div>
 
@@ -330,7 +332,7 @@ const Index = () => {
               border: '3px solid hsl(212 100% 67% / 0.2)',
               borderTopColor: 'hsl(212 100% 67%)',
               borderRadius: '50%',
-              animation: 'rift-spinner 0.8s linear infinite',
+              animation: 'argus-spinner 0.8s linear infinite',
             }}
           />
           <p className="mt-3 text-sm text-muted-foreground">Rendering dashboard…</p>

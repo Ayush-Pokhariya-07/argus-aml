@@ -1,6 +1,6 @@
 """
 CSV Schema Validator
-Validates that uploaded CSVs conform to the required RIFT 2026 schema.
+Validates that uploaded CSVs conform to the required ARGUS transaction schema.
 """
 
 import pandas as pd

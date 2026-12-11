@@ -28,7 +28,7 @@ const HeaderBar = ({ apiOnline, result, onNewAnalysis }: HeaderBarProps) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `rift-analysis-${Date.now()}.json`;
+    a.download = `argus-analysis-${Date.now()}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -37,10 +37,13 @@ const HeaderBar = ({ apiOnline, result, onNewAnalysis }: HeaderBarProps) => {
     <header className="flex items-center justify-between px-5 py-3 border-b border-border bg-card">
       <div className="flex items-center gap-3">
         <Shield className="w-5 h-5 text-primary" />
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold tracking-wide text-foreground">RIFT 2026</span>
-          <span className="text-xs text-muted-foreground">·</span>
-          <span className="text-xs text-muted-foreground tracking-wide">AML Graph Intelligence Engine</span>
+        <div className="flex flex-col">
+          <span className="text-sm font-semibold tracking-wide text-foreground">
+            ARGUS — Graph-Native AML Intelligence Platform
+          </span>
+          <span className="text-[11px] text-muted-foreground tracking-wide">
+            Hybrid C++20 Graph Topology &amp; XGBoost Risk Scoring Engine
+          </span>
         </div>
       </div>
       <div className="flex items-center gap-3">

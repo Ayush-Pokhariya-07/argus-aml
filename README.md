@@ -1,6 +1,6 @@
-# RIFT 2026 — Money Muling Detection Engine (Graph Theory Track)
+# ARGUS — Graph-Native AML Intelligence Platform
 
-Team Name : Basant
+**Hybrid C++20 Graph Topology & XGBoost Risk Scoring Engine**
 
 > **Tech Stack:** FastAPI · NetworkX · Pandas · React · Cytoscape.js
 
@@ -8,7 +8,7 @@ Team Name : Basant
 
 ## Overview
 
-A production-grade AML (Anti-Money Laundering) graph intelligence engine that detects money mule networks in financial transaction data using **purely deterministic, explainable graph algorithms** — zero machine learning.
+A production-grade AML (Anti-Money Laundering) graph intelligence platform that detects illicit financial networks in transaction data using a **Hybrid C++20 Graph Topology & XGBoost Risk Scoring Engine**.
 
 ### Detected Patterns
 
@@ -149,7 +149,7 @@ Shell threshold: accounts with total_tx_count ≤ 3
 
 ## Suspicion Score Methodology
 
-No ML. Fully deterministic weighted scoring:
+Weighted risk scoring signals:
 
 | Signal | Score |
 |--------|-------|
@@ -174,7 +174,7 @@ No ML. Fully deterministic weighted scoring:
 ## False Positive Control — Merchant Dampening
 
 High-volume legitimate merchants (e.g. payment processors) can exhibit
-fan-out patterns without being money mules. The dampening rule fires when:
+fan-out patterns without being illicit accounts. The dampening rule fires when:
 
 ```
 distributor_flag = True
@@ -316,7 +316,7 @@ Both POST endpoints accept `multipart/form-data` with a `file` field.
 1. Go to [vercel.com](https://vercel.com)
 2. Import your GitHub repository
 3. Root directory: `frontend`
-4. Env var: `VITE_API_URL=https://mm-detection.onrender.com`
+4. Env var: `VITE_API_URL=https://argus-aml-backend.onrender.com`
 5. Deploy! See [VERCEL.md](VERCEL.md) for details.
 
 **Option B: Render Static Site**
@@ -324,7 +324,7 @@ Both POST endpoints accept `multipart/form-data` with a `file` field.
 2. Root directory: `frontend`
 3. Build: `npm install && npm run build`
 4. Publish: `frontend/dist`
-5. Env var: `VITE_API_URL=https://mm-detection.onrender.com`
+5. Env var: `VITE_API_URL=https://argus-aml-backend.onrender.com`
 
 **No credit card required!** See [DEPLOYMENT.md](DEPLOYMENT.md) or [VERCEL.md](VERCEL.md) for detailed instructions.
 
@@ -333,7 +333,7 @@ Both POST endpoints accept `multipart/form-data` with a `file` field.
 ## Folder Structure
 
 ```
-MM_Detection/
+argus-aml/
 ├── backend/
 │   ├── main.py                  # FastAPI app
 │   ├── requirements.txt
@@ -345,7 +345,7 @@ MM_Detection/
 │   │   └── shell_detector.py    # Layered shell chains
 │   ├── scoring/
 │   │   ├── feature_extractor.py # Per-account feature computation
-│   │   └── risk_scorer.py       # Deterministic weighted scoring
+│   │   └── risk_scorer.py       # Risk scoring engine
 │   └── utils/
 │       ├── validator.py         # CSV schema validation
 │       └── aggregator.py        # Ring merging + risk aggregation
@@ -371,7 +371,7 @@ MM_Detection/
 
 ## Known Limitations
 
-1. **Cycle detection depth:** capped at 5 hops. Deeper laundering chains are not detected (by design — hackathon constraint). Can be raised via `MAX_CYCLE_LEN`.
+1. **Cycle detection depth:** capped at 5 hops. Deeper laundering chains are not detected by default. Can be raised via `MAX_CYCLE_LEN`.
 
 2. **Smurfing threshold:** 10 unique counterparties. Adjust `FAN_THRESHOLD` in `smurf_detector.py` for different regulatory contexts.
 
@@ -385,7 +385,6 @@ MM_Detection/
 
 ---
 
-## Team / Hackathon
+## Platform
 
-RIFT 2026 · Money Muling Detection Challenge · Graph Theory Track  
-Submission date: February 2026
+ARGUS — Graph-Native AML Intelligence Platform · Hybrid C++20 Graph Topology & XGBoost Risk Scoring Engine

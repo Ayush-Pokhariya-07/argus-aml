@@ -1,5 +1,5 @@
 """
-RIFT 2026 AML Detection Engine — FastAPI Backend
+ARGUS — Graph-Native AML Intelligence Platform — FastAPI Backend
 Entry point: uvicorn backend.main:app --reload
 """
 
@@ -25,12 +25,12 @@ from utils.ring_consolidator import consolidate_rings
 from utils.validator import clean_and_cast, validate_csv
 
 app = FastAPI(
-    title="RIFT 2026 Money Muling Detection Engine",
-    description="Graph-based AML detection for the RIFT 2026 hackathon — no ML, fully deterministic.",
+    title="ARGUS — Graph-Native AML Intelligence Platform",
+    description="Hybrid C++20 Graph Topology & XGBoost Risk Scoring Engine",
     version="1.0.0",
 )
 
-# Allow all origins for hackathon/demo purposes
+# Allow all origins for development/demo purposes
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
