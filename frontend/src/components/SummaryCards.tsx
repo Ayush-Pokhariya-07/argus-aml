@@ -1,12 +1,20 @@
-import { Users, AlertTriangle, GitBranch, Clock } from "lucide-react";
+import { Users, AlertTriangle, GitBranch, Clock, Cpu } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { motion } from "framer-motion";
+
+interface CppEngineTelemetry {
+  latency_ms?: number;
+  cycles_found?: number;
+  cycle_accounts_count?: number;
+  smurf_accounts_count?: number;
+}
 
 interface SummaryData {
   total_accounts?: number;
   suspicious_count?: number;
   ring_count?: number;
   processing_time?: number;
+  cpp_engine?: CppEngineTelemetry;
 }
 
 interface SummaryCardsProps {
@@ -18,17 +26,24 @@ const metrics = [
   { key: "suspicious_count" as const, label: "Suspicious Flagged", icon: AlertTriangle },
   { key: "ring_count" as const, label: "Fraud Rings", icon: GitBranch },
   { key: "processing_time" as const, label: "Processing Time", icon: Clock },
+  { key: "cpp_latency" as const, label: "C++20 Engine Latency", icon: Cpu },
 ];
 
 const SummaryCards = ({ summary }: SummaryCardsProps) => {
-  const formatValue = (key: string, value: number | undefined) => {
+  const formatValue = (key: (typeof metrics)[number]["key"]) => {
+    if (!summary) return "—";
+    if (key === "cpp_latency") {
+      const ms = summary.cpp_engine?.latency_ms;
+      return ms === undefined ? "—" : `${ms.toFixed(3)} ms`;
+    }
+    const value = summary[key];
     if (value === undefined) return "—";
     if (key === "processing_time") return `${value.toFixed(2)}s`;
     return value.toLocaleString();
   };
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
       {metrics.map((m, i) => (
         <motion.div
           key={m.key}
@@ -42,7 +57,7 @@ const SummaryCards = ({ summary }: SummaryCardsProps) => {
               <span className="text-xs text-muted-foreground uppercase tracking-wider">{m.label}</span>
             </div>
             <div className="text-xl font-mono font-semibold text-foreground">
-              {formatValue(m.key, summary?.[m.key])}
+              {formatValue(m.key)}
             </div>
           </Card>
         </motion.div>

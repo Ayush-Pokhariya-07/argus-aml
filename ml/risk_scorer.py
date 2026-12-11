@@ -82,9 +82,11 @@ def predict_risk_score(
     accounts_df: pd.DataFrame | None = None,
     model_path: str = DEFAULT_MODEL_PATH,
     model: XGBClassifier | None = None,
+    features_df: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Return a DataFrame with account_id, risk_probability (0-1), and risk_score (0-100)."""
-    features_df = extract_account_features(tx_df, accounts_df)
+    if features_df is None:
+        features_df = extract_account_features(tx_df, accounts_df)
     if features_df.empty:
         return pd.DataFrame(columns=["account_id", "risk_probability", "risk_score", "risk_tier"])
 

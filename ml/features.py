@@ -89,6 +89,8 @@ def _detect_bounded_cycle_accounts(G: nx.DiGraph, max_start_nodes: int = 150, ma
 def extract_account_features(
     tx_df: pd.DataFrame,
     accounts_df: pd.DataFrame | None = None,
+    cycle_accounts: set[str] | list[str] | None = None,
+    smurf_accounts: set[str] | list[str] | None = None,
 ) -> pd.DataFrame:
     """Compute per-account graph and behavioral features from a transactions DataFrame."""
     if tx_df.empty:
@@ -131,14 +133,21 @@ def extract_account_features(
     velocity_map = _compute_all_velocities_24h(df, sorted_accounts)
 
     smurf_tx_mask = (df["amount"] >= 8500.0) & (df["amount"] <= 9900.0)
-    smurf_candidates = df[smurf_tx_mask].groupby("receiver_id")["sender_id"].nunique()
-    flagged_aggregators = set(smurf_candidates[smurf_candidates >= 10].index)
+    if smurf_accounts is not None:
+        flagged_aggregators = {str(a) for a in smurf_accounts}
+    else:
+        smurf_candidates = df[smurf_tx_mask].groupby("receiver_id")["sender_id"].nunique()
+        flagged_aggregators = set(smurf_candidates[smurf_candidates >= 10].index)
+
     flagged_smurf_senders = set(
         df[smurf_tx_mask & df["receiver_id"].isin(flagged_aggregators)]["sender_id"]
     )
-    smurf_accounts = flagged_aggregators.union(flagged_smurf_senders)
+    resolved_smurf_accounts = flagged_aggregators.union(flagged_smurf_senders)
 
-    cycle_accounts = _detect_bounded_cycle_accounts(G)
+    if cycle_accounts is not None:
+        resolved_cycle_accounts = {str(a) for a in cycle_accounts}
+    else:
+        resolved_cycle_accounts = _detect_bounded_cycle_accounts(G)
 
     in_deg_map = dict(G.in_degree())
     out_deg_map = dict(G.out_degree())
@@ -161,8 +170,8 @@ def extract_account_features(
             "tx_velocity_24h": velocity_map.get(acc_id, 0.0),
             "pagerank": float(pagerank_scores.get(acc_id, 0.0)),
             "betweenness_centrality": float(betweenness_scores.get(acc_id, 0.0)),
-            "cycle_flag": 1 if acc_id in cycle_accounts else 0,
-            "smurf_flag": 1 if acc_id in smurf_accounts else 0,
+            "cycle_flag": 1 if acc_id in resolved_cycle_accounts else 0,
+            "smurf_flag": 1 if acc_id in resolved_smurf_accounts else 0,
         })
 
     features_df = pd.DataFrame(rows)

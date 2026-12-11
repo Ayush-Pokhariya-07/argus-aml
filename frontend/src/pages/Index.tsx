@@ -130,6 +130,14 @@ const Index = () => {
         suspicious_count: s.suspicious_accounts_flagged ?? s.suspicious_count ?? 0,
         ring_count:       s.fraud_rings_detected       ?? s.ring_count       ?? 0,
         processing_time:  s.processing_time_seconds    ?? s.processing_time  ?? 0,
+        cpp_engine: s.cpp_engine
+          ? {
+              latency_ms: s.cpp_engine.latency_ms ?? 0,
+              cycles_found: s.cpp_engine.cycles_found ?? 0,
+              cycle_accounts_count: s.cpp_engine.cycle_accounts_count ?? 0,
+              smurf_accounts_count: s.cpp_engine.smurf_accounts_count ?? 0,
+            }
+          : undefined,
       };
 
       const elements = (raw.elements || []).map((el: any) => {
