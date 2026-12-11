@@ -18,6 +18,7 @@ interface RingTableProps {
   selectedRing: string | null;
   frozenAccounts?: Set<string>;
   onFreezeRing?: (accountIds: string[]) => Promise<void> | void;
+  onUnfreezeRing?: (accountIds: string[]) => Promise<void> | void;
   freezingRing?: boolean;
 }
 
@@ -33,6 +34,7 @@ const RingTable = ({
   selectedRing,
   frozenAccounts,
   onFreezeRing,
+  onUnfreezeRing,
   freezingRing = false,
 }: RingTableProps) => {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -159,19 +161,40 @@ const RingTable = ({
                               {frozenInRing}/{ring.members.length} frozen
                             </span>
                           </div>
-                          {onFreezeRing && (
+                          {(onFreezeRing || onUnfreezeRing) && (
                             <Button
-                              variant={allRingFrozen ? "secondary" : "destructive"}
+                              variant={allRingFrozen ? "outline" : "destructive"}
                               size="sm"
-                              disabled={freezingRing || allRingFrozen}
+                              disabled={
+                                freezingRing ||
+                                (allRingFrozen ? !onUnfreezeRing : !onFreezeRing)
+                              }
                               onClick={(e) => {
                                 e.stopPropagation();
-                                onFreezeRing(ring.members);
+                                if (allRingFrozen) {
+                                  onUnfreezeRing?.(ring.members);
+                                } else {
+                                  onFreezeRing?.(ring.members);
+                                }
                               }}
-                              className="h-7 text-xs gap-1.5"
+                              className={`h-7 text-xs gap-1.5 ${
+                                allRingFrozen
+                                  ? "border-slate-500 text-slate-200 hover:bg-slate-800"
+                                  : ""
+                              }`}
                             >
-                              <Lock className="w-3 h-3" />
-                              {allRingFrozen ? "Ring Frozen" : freezingRing ? "Freezing..." : "Freeze Entire Ring"}
+                              {allRingFrozen ? (
+                                freezingRing ? (
+                                  "Unfreezing..."
+                                ) : (
+                                  "🔓 Unfreeze Ring"
+                                )
+                              ) : (
+                                <>
+                                  <Lock className="w-3 h-3" />
+                                  {freezingRing ? "Freezing..." : "Freeze Entire Ring"}
+                                </>
+                              )}
                             </Button>
                           )}
                         </div>

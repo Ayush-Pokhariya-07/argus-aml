@@ -81,6 +81,25 @@ def freeze_accounts(payload: FreezeAccountsRequest) -> JSONResponse:
     )
 
 
+@app.post("/api/v1/accounts/unfreeze")
+def unfreeze_accounts(payload: FreezeAccountsRequest) -> JSONResponse:
+    """
+    Remove stripped account IDs from the in-memory frozen set and return
+    the updated frozen count and sorted list of frozen accounts.
+    """
+    FROZEN_ACCOUNTS.difference_update(
+        acc_id.strip() for acc_id in payload.account_ids if acc_id.strip()
+    )
+
+    frozen_list = sorted(FROZEN_ACCOUNTS)
+    return JSONResponse(
+        content={
+            "frozen_count": len(frozen_list),
+            "frozen_accounts": frozen_list,
+        }
+    )
+
+
 @app.get("/api/v1/accounts/frozen")
 def get_frozen_accounts() -> JSONResponse:
     """

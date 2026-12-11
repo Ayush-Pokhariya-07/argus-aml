@@ -180,30 +180,59 @@ const Index = () => {
     setView("upload");
   }, []);
 
-  const handleFreezeRing = useCallback(async (accountIds: string[]) => {
-    if (!accountIds || accountIds.length === 0) return;
-    setFreezingRing(true);
-    try {
-      const res = await axios.post(`${API_BASE}/api/v1/accounts/freeze`, {
-        account_ids: accountIds,
-      });
-      const returnedList: string[] = res.data?.frozen_accounts ?? accountIds;
-      setFrozenAccounts((prev) => {
-        const next = new Set(prev);
-        for (const id of returnedList) next.add(id);
-        return next;
-      });
-      toast.success(`Froze ${accountIds.length} ring account(s) — ${res.data?.frozen_count ?? returnedList.length} total frozen`);
-    } catch (err: any) {
-      const msg =
-        err?.response?.data?.detail ||
-        err?.message ||
-        "Failed to freeze ring accounts.";
-      toast.error(msg);
-    } finally {
-      setFreezingRing(false);
-    }
-  }, []);
+  const updateFreezeStatus = useCallback(
+    async (action: "freeze" | "unfreeze", accountIds: string[]) => {
+      if (!accountIds || accountIds.length === 0) return;
+      setFreezingRing(true);
+      try {
+        const res = await axios.post(`${API_BASE}/api/v1/accounts/${action}`, {
+          account_ids: accountIds,
+        });
+        const returnedList: string[] | undefined = res.data?.frozen_accounts;
+        if (Array.isArray(returnedList)) {
+          setFrozenAccounts(new Set(returnedList));
+          toast.success(
+            action === "freeze"
+              ? `Froze ${accountIds.length} ring account(s) — ${res.data?.frozen_count ?? returnedList.length} total frozen`
+              : `Unfroze ${accountIds.length} ring account(s) — ${res.data?.frozen_count ?? returnedList.length} total frozen`
+          );
+        } else {
+          setFrozenAccounts((prev) => {
+            const next = new Set(prev);
+            for (const id of accountIds) {
+              if (action === "freeze") next.add(id);
+              else next.delete(id);
+            }
+            return next;
+          });
+          toast.success(
+            action === "freeze"
+              ? `Froze ${accountIds.length} ring account(s)`
+              : `Unfroze ${accountIds.length} ring account(s)`
+          );
+        }
+      } catch (err: any) {
+        const msg =
+          err?.response?.data?.detail ||
+          err?.message ||
+          `Failed to ${action} ring accounts.`;
+        toast.error(msg);
+      } finally {
+        setFreezingRing(false);
+      }
+    },
+    []
+  );
+
+  const handleFreezeRing = useCallback(
+    (accountIds: string[]) => updateFreezeStatus("freeze", accountIds),
+    [updateFreezeStatus]
+  );
+
+  const handleUnfreezeRing = useCallback(
+    (accountIds: string[]) => updateFreezeStatus("unfreeze", accountIds),
+    [updateFreezeStatus]
+  );
 
   // Called by GraphView when Cytoscape finishes initializing
   const handleGraphReady = useCallback(() => {
@@ -433,6 +462,7 @@ const Index = () => {
               onReady={handleGraphReady}
               frozenAccounts={frozenAccounts}
               onFreezeRing={handleFreezeRing}
+              onUnfreezeRing={handleUnfreezeRing}
               freezingRing={freezingRing}
               onSelectRing={setSelectedRing}
             />
@@ -445,6 +475,7 @@ const Index = () => {
               onSelectRing={setSelectedRing}
               frozenAccounts={frozenAccounts}
               onFreezeRing={handleFreezeRing}
+              onUnfreezeRing={handleUnfreezeRing}
               freezingRing={freezingRing}
             />
             <SuspiciousAccounts

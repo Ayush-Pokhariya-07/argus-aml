@@ -23,6 +23,7 @@ interface GraphViewProps {
   onReady?: () => void;
   frozenAccounts?: Set<string>;
   onFreezeRing?: (accountIds: string[]) => Promise<void> | void;
+  onUnfreezeRing?: (accountIds: string[]) => Promise<void> | void;
   freezingRing?: boolean;
   onSelectRing?: (ringId: string | null) => void;
 }
@@ -61,6 +62,7 @@ const GraphView = ({
   onReady,
   frozenAccounts,
   onFreezeRing,
+  onUnfreezeRing,
   freezingRing = false,
   onSelectRing,
 }: GraphViewProps) => {
@@ -419,27 +421,48 @@ const GraphView = ({
             {totalFrozenCount} Frozen
           </Badge>
 
-          {onFreezeRing && (
+          {(onFreezeRing || onUnfreezeRing) && (
             <Button
-              variant={allActiveRingFrozen ? "secondary" : "destructive"}
+              variant={allActiveRingFrozen ? "outline" : "destructive"}
               size="sm"
-              disabled={!activeRing || freezingRing || allActiveRingFrozen}
-              onClick={() => activeRing && onFreezeRing(activeRing.members)}
+              disabled={
+                !activeRing ||
+                freezingRing ||
+                (allActiveRingFrozen ? !onUnfreezeRing : !onFreezeRing)
+              }
+              onClick={() => {
+                if (!activeRing) return;
+                if (allActiveRingFrozen) {
+                  onUnfreezeRing?.(activeRing.members);
+                } else {
+                  onFreezeRing?.(activeRing.members);
+                }
+              }}
               title={
                 !activeRing
                   ? "Select a fraud ring first to freeze its accounts"
                   : allActiveRingFrozen
-                  ? "All accounts in this ring are frozen"
+                  ? `Unfreeze all ${activeRing.members.length} accounts in ${activeRing.ring_id}`
                   : `Freeze all ${activeRing.members.length} accounts in ${activeRing.ring_id}`
               }
-              className="h-7 text-xs gap-1.5"
+              className={`h-7 text-xs gap-1.5 ${
+                allActiveRingFrozen
+                  ? "border-slate-500 text-slate-200 hover:bg-slate-800"
+                  : ""
+              }`}
             >
-              <Lock className="w-3 h-3" />
-              {allActiveRingFrozen
-                ? "Ring Frozen"
-                : freezingRing
-                ? "Freezing..."
-                : "Freeze Entire Ring"}
+              {allActiveRingFrozen ? (
+                freezingRing ? (
+                  "Unfreezing..."
+                ) : (
+                  "🔓 Unfreeze Ring"
+                )
+              ) : (
+                <>
+                  <Lock className="w-3 h-3" />
+                  {freezingRing ? "Freezing..." : "Freeze Entire Ring"}
+                </>
+              )}
             </Button>
           )}
         </div>
@@ -533,6 +556,7 @@ function syncFrozenNodes(cy: Core, frozenSet: Set<string>, showLabels: boolean) 
       }
     }
   });
+  cy.style().update();
 }
 
 // ── Pure helper — no re-render triggered ────────────────────────────────
